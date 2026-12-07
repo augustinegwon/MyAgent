@@ -103,3 +103,41 @@ def get_naver_blog_top_posts(blog_id, top_n=10):
         )
 
     return "\n\n---\n\n".join(results)
+
+
+# 도구 5: 조선일보 사설 수집
+CHOSUN_EDITORIAL_QUERIES = [
+    "조선일보 사설 경제",
+    "조선일보 사설 정치",
+    "조선일보 사설 부동산",
+    "조선일보 사설",
+]
+
+def get_chosun_editorials(days=3, per_query=10):
+    """Tavily로 chosun.com 사설(/opinion/editorial/) 후보를 모아 최신순으로 반환."""
+    print("-> [도구 작동] 조선일보 사설 수집")
+    seen = {}
+    for q in CHOSUN_EDITORIAL_QUERIES:
+        try:
+            resp = tavily.search(
+                query=q,
+                topic="news",
+                days=days,
+                max_results=per_query,
+                include_domains=["chosun.com"],
+            )
+        except Exception as e:
+            print(f"   사설 검색 실패 ({q}): {e}")
+            continue
+        for r in resp.get('results', []):
+            url = r.get('url', '')
+            if '/opinion/editorial' not in url or url in seen:
+                continue
+            seen[url] = {
+                'title': r.get('title', ''),
+                'url': url,
+                'date': r.get('published_date', ''),
+                'content': (r.get('content') or '')[:600],
+            }
+    items = sorted(seen.values(), key=lambda x: x['date'], reverse=True)
+    return items

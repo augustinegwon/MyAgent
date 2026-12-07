@@ -34,6 +34,7 @@ SUBPROCESS_TIMEOUT_SEC = 30
 
 _AGENT_PREFIXES = ("/계획", "/리서치", "/보고")
 _BRIEFING_KEYWORDS = ["브리핑", "뉴스", "보고해"]
+_EDITORIAL_KEYWORDS = ["사설"]
 
 
 def is_owner(message):
@@ -91,6 +92,16 @@ def job_send_report():
     except Exception as e:
         print(f"❌ 보고 생성 중 오류: {e}")
 
+def job_send_editorials():
+    print("📰 조선일보 사설 스크랩을 시작합니다...")
+    try:
+        digest = ai_core.generate_editorial_digest()
+        bot.send_message(config.MY_CHAT_ID, f"📰 [오늘의 조선일보 사설]\n\n{digest}", parse_mode="Markdown")
+        print("✅ 사설 스크랩 발송 완료!")
+    except Exception as e:
+        print(f"❌ 사설 스크랩 중 오류: {e}")
+
+schedule.every().day.at("07:00").do(job_send_editorials)
 schedule.every().day.at("07:30").do(job_send_report)
 schedule.every().day.at("11:00").do(job_send_report)
 schedule.every().day.at("17:00").do(job_send_report)
@@ -192,6 +203,15 @@ def handle_message(message):
                 bot.reply_to(message, f"⏱ 시간 초과 ({SUBPROCESS_TIMEOUT_SEC}초). 명령을 종료했습니다.")
             except subprocess.CalledProcessError as e:
                 bot.reply_to(message, f"❌ 에러 발생:\n{TICKS}text\n{e.output[:3900]}\n{TICKS}", parse_mode="Markdown")
+            return
+
+        # ④-2 [사설] 짧은 키워드 명령 — 주인 전용
+        if is_short_keyword_command(user_text, _EDITORIAL_KEYWORDS):
+            if not is_owner(message):
+                bot.reply_to(message, "⛔ 권한이 없습니다.")
+                return
+            bot.reply_to(message, "📰 조선일보 사설을 스크랩합니다. 잠시만 기다려주세요...")
+            job_send_editorials()
             return
 
         # ⑤ [브리핑] 짧은 키워드 명령만 매칭 — 본문 안 우연한 단어는 무시

@@ -114,6 +114,30 @@ def generate_news_report():
 
     return writer.write(raw, tone="비서")
 
+def generate_editorial_digest(count=3):
+    """조선일보 사설 중 경제·정치·부동산 관련 count개를 골라 요약."""
+    items = tools.get_chosun_editorials()
+    if not items:
+        return "❌ 조선일보 사설을 찾지 못했습니다."
+
+    candidates = "\n\n".join(
+        f"[{i}] 제목: {it['title']}\n날짜: {it['date']}\nURL: {it['url']}\n발췌: {it['content']}"
+        for i, it in enumerate(items, 1)
+    )
+    raw = f"""아래는 조선일보 사설 후보 목록이다. 이 중 경제·정치·부동산과 관련된 사설을 최신순으로 최대 {count}개 골라라.
+- 가능하면 분야가 겹치지 않게 고르되, 최신성을 우선한다.
+- 후보에 없는 기사나 링크는 절대 만들지 마라. 후보가 {count}개 미만이면 있는 만큼만 보여주고 부족하다고 알려라.
+- 날짜가 오늘이 아니면 날짜를 함께 표기한다.
+형식:
+1. [분야] [사설 제목](URL)
+- 요약: (발췌 기반 핵심 논지 2~3문장. 발췌에 없는 내용은 추측하지 마라)
+
+후보:
+{candidates}
+"""
+    return writer.write(raw, tone="비서")
+
+
 def research_and_report(topic: str, tone: str = "비서") -> str:
     """Researcher → Writer 파이프라인. Phase 3 Planner가 호출할 진입점."""
     raw = researcher.research(topic)
